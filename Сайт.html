@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Онлайн Видеоконвертер</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f3f4f6;
+      color: #111827;
+      margin: 0;
+      padding: 20px;
+    }
+    h1 {
+      text-align: center;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: white;
+      padding: 20px;
+      border-radius: 12px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+    input, select, button {
+      width: 100%;
+      margin-top: 10px;
+      padding: 10px;
+      font-size: 16px;
+      border-radius: 8px;
+      border: 1px solid #ccc;
+    }
+    button {
+      background: #2563eb;
+      color: white;
+      cursor: pointer;
+    }
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    video {
+      width: 100%;
+      margin-top: 15px;
+      border-radius: 8px;
+    }
+    .progress {
+      height: 8px;
+      background: #e5e7eb;
+      border-radius: 4px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+    .progress-bar {
+      height: 8px;
+      background: #2563eb;
+      width: 0%;
+      transition: width 0.3s;
+    }
+    pre {
+      background: #f9fafb;
+      padding: 10px;
+      border-radius: 8px;
+      overflow-x: auto;
+      font-size: 12px;
+      white-space: pre-wrap;
+    }
+    footer {
+      text-align: center;
+      margin-top: 30px;
+      color: #6b7280;
+      font-size: 14px;
+    }
+    footer a {
+      color: #2563eb;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎬 Онлайн Видеоконвертер</h1>
+  <div class="container">
+    <input type="file" id="uploader" accept="video/*">
+    <select id="format">
+      <option value="mp4">MP4 (рекомендуется)</option>
+      <option value="avi">AVI</option>
+      <option value="tr4">TR4 (не существует — будет MP4)</option>
+    </select>
+    <button id="convertBtn" disabled>Конвертировать</button>
+
+    <div class="progress"><div class="progress-bar" id="progressBar"></div></div>
+
+    <video id="preview" controls></video>
+    <a id="download" style="display:none; margin-top:10px; display:block;" class="button">Скачать видео</a>
+    <pre id="log"></pre>
+  </div>
+
+  <footer>
+    Создатель: <strong>Ваше Имя</strong> | 2025<br>
+    <a href="#">@ваш_профиль</a>
+  </footer>
+
+  <script type="module">
+    import { createFFmpeg, fetchFile } from "https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.12.6/+esm";
+
+    const ffmpeg = createFFmpeg({ log: true });
+    const fileInput = document.getElementById('uploader');
+    const convertBtn = document.getElementById('convertBtn');
+    const formatSelect = document.getElementById('format');
+    const progressBar = document.getElementById('progressBar');
+    const videoPreview = document.getElementById('preview');
+    const logArea = document.getElementById('log');
+    const downloadLink = document.getElementById('download');
+
+    let selectedFile = null;
+
+    fileInput.addEventListener('change', (e) => {
+      selectedFile = e.target.files[0];
+      convertBtn.disabled = !selectedFile;
+      videoPreview.src = '';
+      downloadLink.style.display = 'none';
+      logArea.textContent = '';
+    });
+
+    ffmpeg.setProgress(({ ratio }) => {
+      progressBar.style.width = (ratio * 100).toFixed(0) + '%';
+    });
+
+    convertBtn.addEventListener('click', async () => {
+      if (!selectedFile) return alert("Выберите видеофайл");
+
+      let format = formatSelect.value;
+      if (format === "tr4") {
+        alert("Формата TR4 не существует, будет использован MP4.");
+        format = "mp4";
+      }
+
+      convertBtn.disabled = true;
+      logArea.textContent = "Загрузка FFmpeg...\n";
+      await ffmpeg.load();
+
+      const inputName = selectedFile.name;
+      const outputName = output.${format};
+      ffmpeg.FS('writeFile', inputName, await fetchFile(selectedFile));
+
+      logArea.textContent += "Конвертация...\n";
+      await ffmpeg.run('-i', inputName, outputName);
+
+      const data = ffmpeg.FS('readFile', outputName);
+      const blob = new Blob([data.buffer], { type: video/${format} });
+      const url = URL.createObjectURL(blob);
+
+      videoPreview.src = url;
+      downloadLink.href = url;
+      downloadLink.download = outputName;
+      downloadLink.textContent = "⬇ Скачать результат";
+      downloadLink.style.display = "block";
+
+      logArea.textContent += "✅ Готово! Видео успешно конвертировано.";
+      convertBtn.disabled = false;
+    });
+  </script>
+</body>
+</html>
